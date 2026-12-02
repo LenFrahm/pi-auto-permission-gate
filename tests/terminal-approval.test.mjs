@@ -2,7 +2,13 @@
 import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import test from "node:test";
-import { getKeybindings, KeybindingsManager, TUI_KEYBINDINGS, visibleWidth } from "@earendil-works/pi-tui";
+import {
+	getKeybindings,
+	KeybindingsManager,
+	TUI_KEYBINDINGS,
+	TuiAltScreen,
+	visibleWidth,
+} from "@earendil-works/pi-tui";
 import { selectTerminalApproval } from "../src/terminal-approval.ts";
 import { createApprovalComponent } from "../src/terminal-approval-component.ts";
 import { createTerminalUI, theme } from "./helpers/terminal-ui.mjs";
@@ -90,6 +96,37 @@ test("disclosures toggle with Enter and Space, scroll completely, and keep choic
 	keys(component, DOWN, DOWN, ENTER);
 	assert.deepEqual(answers, ["Yes"]);
 	assert.ok(ui.renders > 0);
+});
+
+test("fullscreen Pi routes Page Up and Page Down to expanded approval details", () => {
+	let send;
+	const tui = new TuiAltScreen({
+		rows: 30,
+		columns: 90,
+		start(onInput) {
+			send = onInput;
+		},
+		stop() {},
+		write() {},
+		hideCursor() {},
+		showCursor() {},
+	});
+	const component = createApprovalComponent(tui, theme, getKeybindings(), view, ["No", "Yes"], () => {});
+	tui.addChild(component);
+	tui.setFocus(component);
+	tui.start();
+	try {
+		send(UP);
+		send(UP);
+		send(ENTER);
+		assert.match(component.render(90).join("\n"), /file-0\.py/);
+		send(PAGE_DOWN);
+		assert.doesNotMatch(component.render(90).join("\n"), /file-0\.py/);
+		send(PAGE_UP);
+		assert.match(component.render(90).join("\n"), /file-0\.py/);
+	} finally {
+		tui.stop();
+	}
 });
 
 test("approval scopes and redirect retain their exact values; Escape never approves", () => {

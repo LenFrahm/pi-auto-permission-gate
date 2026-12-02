@@ -60,6 +60,7 @@ export function createApprovalComponent(
 	};
 
 	return {
+		capturesViewportInput: true,
 		render(width: number): string[] {
 			// Leave room for Pi's status/footer, and reduce the menu on short terminals.
 			const height = Math.max(1, tui.terminal.rows - 2);
